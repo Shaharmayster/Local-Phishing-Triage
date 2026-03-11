@@ -1,0 +1,11 @@
+From: support@paypaI.com
+Subject: Urgent - Action Required
+
+Dear customer,
+Your account will be locked immediately unless you verify your identity.
+
+Please login here:
+http://192.168.1.50/verify
+
+Regards,
+PayPal Support

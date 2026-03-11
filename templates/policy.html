@@ -1,0 +1,111 @@
+{% extends "base.html" %}
+
+{% block title %}Policy | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Policy Controls{% endblock %}
+{% block page_title %}Manage allowlist and blocklist rules with explicit precedence.{% endblock %}
+
+{% block content %}
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Create rule</p>
+        <h2>Add allowlist or blocklist entry</h2>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('policy') }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label>
+        <span>Kind</span>
+        <select name="kind">
+          <option value="allow">Allow</option>
+          <option value="block">Block</option>
+        </select>
+      </label>
+      <label>
+        <span>Match type</span>
+        <select name="match_type">
+          <option value="exact">Exact</option>
+          <option value="suffix">Suffix</option>
+        </select>
+      </label>
+      <label>
+        <span>Value</span>
+        <input type="text" name="value" placeholder="example.com or 10.0.0.4" required />
+      </label>
+      <label>
+        <span>Analyst note</span>
+        <textarea name="note" rows="4" placeholder="Explain why this rule exists."></textarea>
+      </label>
+      <button class="button primary" type="submit">Add rule</button>
+    </form>
+  </article>
+
+  <article class="panel">
+    <div class="mini-card">
+      <strong>Precedence</strong>
+      <p>Blocklist matches always override allowlist matches.</p>
+    </div>
+    <div class="mini-card">
+      <strong>Suppression scope</strong>
+      <p>Allowlist rules suppress only domain-based spoof/TLD findings. Direct-IP, malformed URL, and urgent-language signals remain active.</p>
+    </div>
+  </article>
+</section>
+
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Allowlist</p>
+        <h2>Trusted rules</h2>
+      </div>
+    </div>
+    {% if allow_rules %}
+      <div class="stack-list">
+        {% for rule in allow_rules %}
+          <article class="rule-card">
+            <div>
+              <strong class="mono">{{ rule.value }}</strong>
+              <p>{{ rule.match_type|title }} match{% if rule.note %} · {{ rule.note }}{% endif %}</p>
+            </div>
+            <form method="POST" action="{{ url_for('delete_policy', rule_id=rule.id) }}" data-confirm="Delete this policy rule?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button class="button danger" type="submit">Delete</button>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No allowlist rules configured.</p></div>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Blocklist</p>
+        <h2>Denied rules</h2>
+      </div>
+    </div>
+    {% if block_rules %}
+      <div class="stack-list">
+        {% for rule in block_rules %}
+          <article class="rule-card">
+            <div>
+              <strong class="mono">{{ rule.value }}</strong>
+              <p>{{ rule.match_type|title }} match{% if rule.note %} · {{ rule.note }}{% endif %}</p>
+            </div>
+            <form method="POST" action="{{ url_for('delete_policy', rule_id=rule.id) }}" data-confirm="Delete this policy rule?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button class="button danger" type="submit">Delete</button>
+            </form>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No blocklist rules configured.</p></div>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

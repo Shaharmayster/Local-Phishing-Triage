@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+
+{% block title %}Sample Pack | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Sample Pack{% endblock %}
+{% block page_title %}Load built-in demo cases to populate the workstation quickly.{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">Dataset</p>
+      <h2>Built-in samples</h2>
+      <p class="lede">Default behavior loads only missing samples. Use the duplicate option only when you explicitly want another copy for comparison or demo replay.</p>
+    </div>
+    <form method="POST" action="{{ url_for('samples') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label class="check-row">
+        <input type="checkbox" name="force_duplicates" value="1" />
+        <span>Allow duplicate sample imports</span>
+      </label>
+      <button class="button primary" type="submit">Load full sample pack</button>
+    </form>
+  </div>
+  <div class="card-grid">
+    {% for sample in samples %}
+      <article class="signal-card">
+        <h3>{{ sample.title }}</h3>
+        <p>{{ sample.description }}</p>
+        <div class="tag-row">
+          {% for tag in sample.tags %}
+            <span class="tag-chip">{{ tag }}</span>
+          {% endfor %}
+        </div>
+        <form method="POST" action="{{ url_for('samples') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+          <input type="hidden" name="sample_slug" value="{{ sample.slug }}" />
+          <label class="check-row">
+            <input type="checkbox" name="force_duplicates" value="1" />
+            <span>Allow duplicate load</span>
+          </label>
+          <button class="button ghost" type="submit">Load this sample</button>
+        </form>
+      </article>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="panel">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">Recent imported cases</p>
+      <h2>Fresh case register entries</h2>
+    </div>
+  </div>
+  {% if recent_cases %}
+    <div class="table-shell">
+      <table class="data-table">
+        <thead><tr><th>Case</th><th>File</th><th>Score</th><th>Severity</th><th>Tags</th></tr></thead>
+        <tbody>
+          {% for case in recent_cases %}
+            <tr>
+              <td><a href="{{ url_for('case_detail', scan_id=case.id) }}">#{{ case.id }}</a></td>
+              <td>{{ case.filename or "uploaded_email.txt" }}</td>
+              <td>{{ case.score }}/100</td>
+              <td><span class="badge severity-{{ severity_class(case.severity) }}">{{ case.severity }}</span></td>
+              <td>
+                {% for tag in case.tags %}
+                  <span class="tag-chip">{{ tag.name }}</span>
+                {% else %}
+                  <span class="muted">No tags</span>
+                {% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state"><p>No imported sample cases yet. Load one sample or the full pack to create demo-ready cases without uploading files manually.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

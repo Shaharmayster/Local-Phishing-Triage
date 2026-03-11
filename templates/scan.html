@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+
+{% block title %}Scan Inbox | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Scan Workflow{% endblock %}
+{% block page_title %}Create a case from a suspicious email.{% endblock %}
+{% block topbar_actions %}
+  <a class="button ghost" href="{{ url_for('samples') }}">Load sample pack</a>
+{% endblock %}
+
+{% block content %}
+<section class="hero-grid">
+  <article class="hero-card hero-card-primary">
+    <p class="eyebrow">Immediate analysis</p>
+    <h2>Run a scan with policy-aware scoring, IOC extraction, and explainable findings.</h2>
+    <p class="lede">This workspace is tuned for quick analyst review. Each upload becomes a case with a stored timeline, export history, and triage-ready outputs.</p>
+    <form class="scan-form" method="POST" action="{{ url_for('scan_email') }}" enctype="multipart/form-data">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label class="file-picker">
+        <input id="fileInput" type="file" name="file" accept=".txt" required />
+        <span class="file-picker-copy">
+          <strong>Choose a .txt email file</strong>
+          <span id="fileName">No file selected</span>
+        </span>
+      </label>
+      <button class="button primary" type="submit">Scan email</button>
+    </form>
+  </article>
+
+  <article class="hero-card">
+    <p class="eyebrow">Dataset accelerator</p>
+    <h2>Need instant demo cases?</h2>
+    <p class="lede">Load the built-in sample pack to populate dashboards, comparison views, false positive review, and IOC pivots.</p>
+    <div class="stack-list">
+      {% for sample in sample_pack[:3] %}
+        <div class="mini-card">
+          <strong>{{ sample.title }}</strong>
+          <p>{{ sample.description }}</p>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Recent cases</p>
+        <h2>Latest scan activity</h2>
+      </div>
+      <a class="button ghost" href="{{ url_for('cases') }}">Open register</a>
+    </div>
+
+    {% if recent_cases %}
+      <div class="table-shell">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>File</th>
+              <th>Score</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Tags</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for case in recent_cases %}
+              <tr>
+                <td><a href="{{ url_for('case_detail', scan_id=case.id) }}">#{{ case.id }}</a></td>
+                <td>{{ case.filename or "uploaded_email.txt" }}</td>
+                <td>{{ case.score }}/100</td>
+                <td><span class="badge severity-{{ severity_class(case.severity) }}">{{ case.severity }}</span></td>
+                <td>{{ case.triage_status }}</td>
+                <td>
+                  {% for tag in case.tags %}
+                    <span class="tag-chip">{{ tag.name }}</span>
+                  {% else %}
+                    <span class="muted">No tags</span>
+                  {% endfor %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state">
+        <h3>No cases in the register yet.</h3>
+        <p>Upload a message or load the sample pack to populate the workstation.</p>
+      </div>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Included samples</p>
+        <h2>Demo dataset overview</h2>
+      </div>
+      <a class="button ghost" href="{{ url_for('samples') }}">Manage samples</a>
+    </div>
+    <div class="stack-list">
+      {% for sample in sample_pack %}
+        <div class="sample-row">
+          <div>
+            <strong>{{ sample.title }}</strong>
+            <p>{{ sample.description }}</p>
+          </div>
+          <div class="tag-row">
+            {% for tag in sample.tags %}
+              <span class="tag-chip">{{ tag }}</span>
+            {% endfor %}
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+
+{% block title %}False Positive Queue | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Review Queue{% endblock %}
+{% block page_title %}Inspect cases marked as false positives for tuning opportunities.{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">Focused queue</p>
+      <h2>False positive review</h2>
+    </div>
+    <a class="button ghost" href="{{ url_for('heuristics') }}">Tune heuristics</a>
+  </div>
+
+  {% if cases %}
+    <div class="card-grid">
+      {% for case in cases %}
+        <article class="work-card">
+          <div class="work-card-top">
+            <div>
+              <strong><a href="{{ url_for('case_detail', scan_id=case.id) }}">Case #{{ case.id }}</a></strong>
+              <p>{{ case.filename or "uploaded_email.txt" }}</p>
+            </div>
+            <span class="badge severity-{{ severity_class(case.severity) }}">{{ case.severity }}</span>
+          </div>
+          <p class="lede">{{ case.executive_summary }}</p>
+          <div class="meta-strip">
+            <span>Score {{ case.score }}/100</span>
+            <span>{{ case.created_at }}</span>
+          </div>
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No false positives recorded.</h3>
+      <p>Cases marked `False Positive` will appear here for tuning and rule review.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

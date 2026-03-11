@@ -1,0 +1,8 @@
+From: noreply@amazon.com
+Subject: Your order confirmation
+
+Hi Shahar,
+Your order has been confirmed.
+Track here: https://www.amazon.com/orders
+Thanks.
+

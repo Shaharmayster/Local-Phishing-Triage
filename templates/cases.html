@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+
+{% block title %}Case Register | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Case Register{% endblock %}
+{% block page_title %}Browse, filter, and reopen stored investigations.{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <form class="filter-bar" method="GET" action="{{ url_for('cases') }}">
+    <label>
+      <span>Severity</span>
+      <select name="severity">
+        <option value="">All severities</option>
+        {% for severity in severity_options %}
+          <option value="{{ severity }}" {{ 'selected' if selected_severity == severity else '' }}>{{ severity }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Status</span>
+      <select name="status">
+        <option value="">All statuses</option>
+        {% for status in triage_statuses %}
+          <option value="{{ status }}" {{ 'selected' if selected_status == status else '' }}>{{ status }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Tag</span>
+      <select name="tag">
+        <option value="">All tags</option>
+        {% for tag in all_tags %}
+          <option value="{{ tag.name }}" {{ 'selected' if selected_tag == tag.name else '' }}>{{ tag.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button primary" type="submit">Apply filters</button>
+  </form>
+</section>
+
+<section class="panel">
+  {% if cases %}
+    <div class="table-shell">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Case</th>
+            <th>Created</th>
+            <th>Sender</th>
+            <th>Score</th>
+            <th>Severity</th>
+            <th>Verdict</th>
+            <th>Triage</th>
+            <th>Active findings</th>
+            <th>Tags</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for case in cases %}
+            <tr>
+              <td><a href="{{ url_for('case_detail', scan_id=case.id) }}">#{{ case.id }}</a><br /><span class="muted">{{ case.filename or "uploaded_email.txt" }}</span></td>
+              <td>{{ case.created_at }}</td>
+              <td>{{ case.sender_domain or "-" }}</td>
+              <td>{{ case.score }}/100</td>
+              <td><span class="badge severity-{{ severity_class(case.severity) }}">{{ case.severity }}</span></td>
+              <td><span class="badge verdict-{{ case.verdict|lower }}">{{ case.verdict }}</span></td>
+              <td>{{ case.triage_status }}</td>
+              <td>{{ case.active_finding_count }}</td>
+              <td>
+                {% for tag in case.tags %}
+                  <span class="tag-chip">{{ tag.name }}</span>
+                {% else %}
+                  <span class="muted">No tags</span>
+                {% endfor %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No cases match the current filters.</h3>
+      <p>Clear the filters or create a new scan to continue.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

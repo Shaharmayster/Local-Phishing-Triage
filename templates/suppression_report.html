@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+
+{% block title %}Suppression Audit | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Suppression Audit{% endblock %}
+{% block page_title %}Review signals hidden by allowlist policy and the rules behind them.{% endblock %}
+
+{% block content %}
+<section class="panel">
+  {% if rows %}
+    <div class="table-shell">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Case</th>
+            <th>Created</th>
+            <th>Finding</th>
+            <th>Evidence</th>
+            <th>Rule</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><a href="{{ url_for('case_detail', scan_id=row.scan_id) }}">#{{ row.scan_id }}</a><br /><span class="muted">{{ row.filename }}</span></td>
+              <td>{{ row.created_at }}</td>
+              <td>{{ row.title }}</td>
+              <td>{{ row.evidence }}</td>
+              <td class="mono">{{ row.policy_rule_value or row.policy_state }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty-state">
+      <h3>No suppressed findings recorded.</h3>
+      <p>Once allowlist rules suppress domain-based findings, they will appear here for audit review. This page is the fastest way to inspect where trust policy might be hiding risk.</p>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

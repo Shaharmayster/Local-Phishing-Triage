@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Case #{{ case.id }} Report</title>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body class="report-page-body">
+  <main class="report-shell">
+    <header class="report-topbar">
+      <div>
+        <p class="eyebrow">Printable report</p>
+        <h1>Case #{{ case.id }}</h1>
+      </div>
+      <div class="topbar-actions">
+        <a class="button ghost print-hidden" href="{{ url_for('case_detail', scan_id=case.id) }}">Back to case</a>
+        <button id="themeToggle" class="theme-toggle print-hidden" type="button" aria-pressed="false">
+          <span>Theme</span>
+          <strong id="themeLabel">Light</strong>
+        </button>
+      </div>
+    </header>
+
+    <section class="report-banner">
+      <div class="scorecore">
+        <span class="score-number">{{ case.score }}</span>
+        <span class="score-max">/100</span>
+      </div>
+      <div>
+        <span class="badge severity-{{ severity_class(case.severity) }}">{{ case.severity }}</span>
+        <span class="badge verdict-{{ case.verdict|lower }}">Verdict {{ case.verdict }}</span>
+        <p>{{ case.executive_summary }}</p>
+      </div>
+    </section>
+
+    <section class="report-grid">
+      <article class="panel">
+        <h2>Case snapshot</h2>
+        <dl class="meta-list">
+          <div><dt>Filename</dt><dd>{{ case.filename or "uploaded_email.txt" }}</dd></div>
+          <div><dt>Sender domain</dt><dd>{{ case.sender_domain or "-" }}</dd></div>
+          <div><dt>Triage status</dt><dd>{{ case.triage_status }}</dd></div>
+          <div><dt>Triage note</dt><dd>{{ case.triage_note or "No note recorded." }}</dd></div>
+        </dl>
+      </article>
+      <article class="panel">
+        <h2>Tags</h2>
+        <div class="tag-row">
+          {% for tag in case.tags %}
+            <span class="tag-chip">{{ tag.name }}</span>
+          {% else %}
+            <span class="muted">No tags assigned.</span>
+          {% endfor %}
+        </div>
+        <h2>Preview</h2>
+        <p>{{ case.preview }}</p>
+      </article>
+    </section>
+
+    <section class="panel">
+      <h2>Findings</h2>
+      <div class="card-grid">
+        {% for finding in case.findings %}
+          <article class="signal-card {{ 'suppressed' if finding.suppressed else '' }}">
+            <div class="signal-top">
+              <h3>{{ finding.title }}</h3>
+              <span class="badge weight">{{ finding.weight }}</span>
+            </div>
+            <p><strong>Why it matters</strong> {{ finding.why_it_matters }}</p>
+            <p><strong>Evidence</strong> {{ finding.evidence }}</p>
+            <p><strong>Action</strong> {{ finding.recommended_action }}</p>
+          </article>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>IOC appendix</h2>
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>Type</th><th>Value</th><th>Source</th><th>Policy</th></tr></thead>
+          <tbody>
+            {% for ioc in case.iocs %}
+              <tr>
+                <td>{{ ioc.type }}</td>
+                <td class="mono">{{ ioc.value }}</td>
+                <td>{{ ioc.source }}</td>
+                <td>{{ ioc.policy_state }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

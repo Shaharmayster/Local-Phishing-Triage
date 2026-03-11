@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+
+{% block title %}Case #{{ case.id }} | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Case Detail{% endblock %}
+{% block page_title %}Case #{{ case.id }} investigation workspace.{% endblock %}
+{% block topbar_actions %}
+  <a class="button ghost" href="{{ url_for('false_positive_queue') }}">False positive queue</a>
+  <a class="button ghost" href="{{ url_for('case_export', scan_id=case.id) }}">JSON</a>
+  <a class="button ghost" href="{{ url_for('case_report', scan_id=case.id) }}">Printable report</a>
+{% endblock %}
+
+{% block content %}
+<section class="scoreband">
+  <div class="scorecore">
+    <span class="score-number">{{ case.score }}</span>
+    <span class="score-max">/100</span>
+  </div>
+  <div class="scorecopy">
+    <span class="badge severity-{{ severity_class(case.severity) }}">{{ case.severity }}</span>
+    <span class="badge verdict-{{ case.verdict|lower }}">Verdict {{ case.verdict }}</span>
+    <p>{{ case.executive_summary }}</p>
+  </div>
+  <div class="meta-strip">
+    <span>{{ case.filename or "uploaded_email.txt" }}</span>
+    <span>{{ case.sender_domain or "No sender domain" }}</span>
+    <span>{{ case.created_at }}</span>
+  </div>
+</section>
+
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Triage workflow</p>
+        <h2>Decision controls</h2>
+      </div>
+    </div>
+    <form method="POST" action="{{ url_for('case_triage', scan_id=case.id) }}" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <label>
+        <span>Status</span>
+        <select name="triage_status">
+          {% for status in triage_statuses %}
+            <option value="{{ status }}" {{ 'selected' if case.triage_status == status else '' }}>{{ status }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        <span>Analyst note</span>
+        <textarea name="triage_note" rows="5" placeholder="Capture rationale, decision context, or response actions.">{{ case.triage_note }}</textarea>
+      </label>
+      <button class="button primary" type="submit">Save triage</button>
+    </form>
+
+    <div class="subsection">
+      <div class="section-header">
+        <div>
+          <p class="eyebrow">Case tags</p>
+          <h2>Classification labels</h2>
+        </div>
+      </div>
+      <form method="POST" action="{{ url_for('case_add_tag', scan_id=case.id) }}" class="inline-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+        <input type="text" name="tag_name" placeholder="Add tag, e.g. Credential Theft" />
+        <button class="button ghost" type="submit">Add tag</button>
+      </form>
+      <div class="tag-row">
+        {% for tag in case.tags %}
+          <span class="tag-chip">
+            {{ tag.name }}
+            <form method="POST" action="{{ url_for('case_remove_tag', scan_id=case.id, tag_id=tag.id) }}" data-confirm="Remove this tag?">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+              <button type="submit" aria-label="Remove tag">&times;</button>
+            </form>
+          </span>
+        {% else %}
+          <span class="muted">No tags assigned.</span>
+        {% endfor %}
+      </div>
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Pivot and compare</p>
+        <h2>Related analysis actions</h2>
+      </div>
+    </div>
+    <form method="GET" action="{{ url_for('compare') }}" class="stack-form">
+      <input type="hidden" name="left" value="{{ case.id }}" />
+      <label>
+        <span>Compare against</span>
+        <select name="right">
+          <option value="">Select case</option>
+          {% for candidate in compare_candidates %}
+            {% if candidate.id != case.id %}
+              <option value="{{ candidate.id }}">#{{ candidate.id }} · {{ candidate.filename or "uploaded_email.txt" }} · {{ candidate.score }}/100</option>
+            {% endif %}
+          {% endfor %}
+        </select>
+      </label>
+      <button class="button ghost" type="submit">Open comparison</button>
+    </form>
+
+    <div class="subsection">
+      <p class="eyebrow">Stored metadata</p>
+      <dl class="meta-list">
+        <div><dt>SHA-256</dt><dd class="mono">{{ case.sha256 }}</dd></div>
+        <div><dt>Preview</dt><dd>{{ case.preview }}</dd></div>
+      </dl>
+    </div>
+  </article>
+</section>
+
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Explainability</p>
+        <h2>Findings</h2>
+      </div>
+    </div>
+    {% if case.findings %}
+      <div class="card-grid">
+        {% for finding in case.findings %}
+          <article class="signal-card {{ 'suppressed' if finding.suppressed else '' }}">
+            <div class="signal-top">
+              <h3>{{ finding.title }}</h3>
+              <span class="badge weight">{{ finding.weight }}</span>
+            </div>
+            <p>{{ finding.why_it_matters }}</p>
+            <p><strong>Evidence</strong> {{ finding.evidence }}</p>
+            <p><strong>Action</strong> {{ finding.recommended_action }}</p>
+            {% if finding.suppressed %}
+              <span class="badge muted">Suppressed by {{ finding.policy_rule_value or finding.policy_state }}</span>
+            {% endif %}
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No findings were recorded.</p></div>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">IOC extraction</p>
+        <h2>Pivotable indicators</h2>
+      </div>
+    </div>
+    {% if case.iocs %}
+      <div class="table-shell">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Type</th>
+              <th>Value</th>
+              <th>Source</th>
+              <th>Policy</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for ioc in case.iocs %}
+              <tr>
+                <td>{{ ioc.type }}</td>
+                <td><a class="mono link" href="{{ url_for('ioc_pivot', type=ioc.type, value=ioc.value) }}">{{ ioc.value }}</a></td>
+                <td>{{ ioc.source }}</td>
+                <td>{{ ioc.policy_state }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No IOCs extracted.</p></div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Decision timeline</p>
+        <h2>Analyst and system events</h2>
+      </div>
+    </div>
+    {% if case.timeline %}
+      <div class="timeline">
+        {% for event in case.timeline %}
+          <article class="timeline-item">
+            <div class="timeline-dot {{ 'analyst' if event.event_type in ['triage_updated', 'tag_added', 'tag_removed'] else 'system' }}"></div>
+            <div>
+              <strong>{{ event.title }}</strong>
+              <p>{{ event.body }}</p>
+              <span class="muted">{{ event.created_at }} · {{ 'Analyst event' if event.event_type in ['triage_updated', 'tag_added', 'tag_removed'] else 'System event' }}</span>
+            </div>
+          </article>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No timeline events recorded. Triage changes, tag updates, and sample-policy actions will appear here.</p></div>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Policy matches</p>
+        <h2>Rule context</h2>
+      </div>
+    </div>
+    {% if case.policy_matches %}
+      <div class="stack-list">
+        {% for match in case.policy_matches %}
+          <div class="mini-card">
+            <strong>{{ match.policy_state|title }} rule · {{ match.policy_rule_value }}</strong>
+            <p>{{ match.type }}: <span class="mono">{{ match.value }}</span></p>
+          </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No policy rules matched this case.</p></div>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}

@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}IOC Pivot | Local Phishing Triage{% endblock %}
+{% block eyebrow %}IOC Pivot{% endblock %}
+{% block page_title %}Follow an indicator across the case register.{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <form method="GET" action="{{ url_for('ioc_pivot') }}" class="filter-bar">
+    <label>
+      <span>IOC type</span>
+      <select name="type">
+        <option value="">Select type</option>
+        {% for option in ['url', 'domain', 'ip', 'sender_domain', 'urgent_phrase'] %}
+          <option value="{{ option }}" {{ 'selected' if ioc_type == option else '' }}>{{ option }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="filter-wide">
+      <span>Value</span>
+      <input type="text" name="value" value="{{ value }}" placeholder="IOC value" />
+    </label>
+    <button class="button primary" type="submit">Pivot</button>
+  </form>
+</section>
+
+<section class="panel">
+  {% if ioc_type and value %}
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Pivot target</p>
+        <h2>{{ ioc_type }} · <span class="mono">{{ value }}</span></h2>
+        <p class="lede">Use this view to jump back into the cases that share the same infrastructure, phrase, or sender context.</p>
+      </div>
+    </div>
+    {% if cases %}
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>Case</th><th>Created</th><th>Severity</th><th>Score</th><th>Status</th><th>Summary</th></tr></thead>
+          <tbody>
+            {% for case in cases %}
+              <tr>
+                <td><a href="{{ url_for('case_detail', scan_id=case.id) }}">#{{ case.id }}</a></td>
+                <td>{{ case.created_at }}</td>
+                <td><span class="badge severity-{{ severity_class(case.severity) }}">{{ case.severity }}</span></td>
+                <td>{{ case.score }}/100</td>
+                <td>{{ case.triage_status }}</td>
+                <td>{{ case.executive_summary }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No cases contain this IOC yet. Try loading the sample pack or scan a message that reuses this indicator.</p></div>
+    {% endif %}
+  {% else %}
+    <div class="empty-state"><p>Select an IOC type and value to pivot across the register. You can also click any IOC directly from a case detail page.</p></div>
+  {% endif %}
+</section>
+{% endblock %}

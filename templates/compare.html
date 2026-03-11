@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}Case Compare | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Case Compare{% endblock %}
+{% block page_title %}Compare two cases across score, findings, IOCs, and overlap.{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <form method="GET" action="{{ url_for('compare') }}" class="filter-bar">
+    <label>
+      <span>Left case</span>
+      <select name="left">
+        <option value="">Select case</option>
+        {% for case in case_options %}
+          <option value="{{ case.id }}" {{ 'selected' if selected_left == case.id|string else '' }}>#{{ case.id }} · {{ case.filename or "uploaded_email.txt" }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label>
+      <span>Right case</span>
+      <select name="right">
+        <option value="">Select case</option>
+        {% for case in case_options %}
+          <option value="{{ case.id }}" {{ 'selected' if selected_right == case.id|string else '' }}>#{{ case.id }} · {{ case.filename or "uploaded_email.txt" }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button class="button primary" type="submit">Compare</button>
+  </form>
+</section>
+
+{% if comparison %}
+  <section class="metric-grid">
+    <article class="metric"><span>Left score</span><strong>{{ comparison.left.score }}/100</strong></article>
+    <article class="metric"><span>Right score</span><strong>{{ comparison.right.score }}/100</strong></article>
+    <article class="metric"><span>Shared IOCs</span><strong>{{ comparison.overlap_iocs|length }}</strong></article>
+    <article class="metric"><span>Shared findings</span><strong>{{ comparison.overlap_findings|length }}</strong></article>
+  </section>
+
+  <section class="section-grid">
+    <article class="panel">
+      <div class="section-header"><div><p class="eyebrow">Overlap</p><h2>Shared signals</h2></div></div>
+      <div class="stack-list">
+        <div class="mini-card">
+          <strong>Sender overlap</strong>
+          <p>{{ 'Yes' if comparison.sender_overlap else 'No' }}</p>
+        </div>
+        <div class="mini-card">
+          <strong>Shared findings</strong>
+          <p>{{ comparison.overlap_findings|join(', ') if comparison.overlap_findings else 'None' }}</p>
+        </div>
+        <div class="mini-card">
+          <strong>Shared tags</strong>
+          <p>{{ comparison.overlap_tags|join(', ') if comparison.overlap_tags else 'None' }}</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="section-header"><div><p class="eyebrow">Shared IOCs</p><h2>Overlap list</h2></div></div>
+      {% if comparison.overlap_iocs %}
+        <div class="stack-list">
+          {% for ioc_type, ioc_value in comparison.overlap_iocs %}
+            <div class="mini-card">
+              <strong>{{ ioc_type }}</strong>
+              <p class="mono">{{ ioc_value }}</p>
+            </div>
+          {% endfor %}
+        </div>
+      {% else %}
+        <div class="empty-state"><p>No shared IOCs.</p></div>
+      {% endif %}
+    </article>
+  </section>
+
+  <section class="section-grid">
+    <article class="panel">
+      <div class="section-header"><div><p class="eyebrow">Left only</p><h2>Case #{{ comparison.left.id }}</h2></div></div>
+      <div class="stack-list">
+        <div class="mini-card">
+          <strong>Findings</strong>
+          <p>{{ comparison.left_only_findings|join(', ') if comparison.left_only_findings else 'None' }}</p>
+        </div>
+        <div class="mini-card">
+          <strong>IOCs</strong>
+          <p class="mono">{% for ioc_type, ioc_value in comparison.left_only_iocs %}{{ ioc_type }}:{{ ioc_value }}{% if not loop.last %}, {% endif %}{% else %}None{% endfor %}</p>
+        </div>
+      </div>
+    </article>
+
+    <article class="panel">
+      <div class="section-header"><div><p class="eyebrow">Right only</p><h2>Case #{{ comparison.right.id }}</h2></div></div>
+      <div class="stack-list">
+        <div class="mini-card">
+          <strong>Findings</strong>
+          <p>{{ comparison.right_only_findings|join(', ') if comparison.right_only_findings else 'None' }}</p>
+        </div>
+        <div class="mini-card">
+          <strong>IOCs</strong>
+          <p class="mono">{% for ioc_type, ioc_value in comparison.right_only_iocs %}{{ ioc_type }}:{{ ioc_value }}{% if not loop.last %}, {% endif %}{% else %}None{% endfor %}</p>
+        </div>
+      </div>
+    </article>
+  </section>
+{% else %}
+  <section class="panel">
+    <div class="empty-state">
+      <h3>No comparison loaded.</h3>
+      <p>Select two different cases to compare score, findings, IOC overlap, and tag overlap side by side.</p>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

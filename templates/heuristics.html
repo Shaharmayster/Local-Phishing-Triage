@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+
+{% block title %}Heuristic Tuning | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Heuristic Tuning{% endblock %}
+{% block page_title %}Tune scoring weights without editing code.{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="section-header">
+    <div>
+      <p class="eyebrow">Local weights</p>
+      <h2>Signal scoring controls</h2>
+      <p class="lede">Adjust scoring carefully. The urgent-language cap must remain greater than or equal to the per-hit weight.</p>
+    </div>
+    <form method="POST" action="{{ url_for('heuristics') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <input type="hidden" name="action" value="reset" />
+      <button class="button ghost" type="submit">Reset to defaults</button>
+    </form>
+  </div>
+  <form method="POST" action="{{ url_for('heuristics') }}" class="heuristic-grid">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <input type="hidden" name="action" value="save" />
+    {% for heuristic in heuristics %}
+      <label class="mini-card">
+        <span>{{ heuristic.label }}</span>
+        <input type="number" min="0" max="100" name="{{ heuristic.code }}" value="{{ heuristic.weight }}" />
+        <small>Default: {{ heuristic.default_weight }} · Current: {{ heuristic.weight }}{% if heuristic.is_default %} · default{% else %} · override{% endif %}</small>
+        <small>Last updated: {{ heuristic.updated_at }}</small>
+      </label>
+    {% endfor %}
+    <div class="heuristic-actions">
+      <button class="button primary" type="submit">Save weights</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

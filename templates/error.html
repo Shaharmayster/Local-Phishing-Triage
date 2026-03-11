@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block title %}{{ title }} | Local Phishing Triage{% endblock %}
+{% block eyebrow %}HTTP {{ status_code }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<section class="panel">
+  <div class="empty-state">
+    <h3>{{ message }}</h3>
+    <p>Return to the scanner to continue working inside the local workstation.</p>
+    <a class="button primary" href="{{ url_for('index') }}">Return to scanner</a>
+  </div>
+</section>
+{% endblock %}

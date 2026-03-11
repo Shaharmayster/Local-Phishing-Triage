@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Local Phishing Triage{% endblock %}</title>
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <a class="brand" href="{{ url_for('index') }}">
+        <span class="brand-mark">LT</span>
+        <span class="brand-copy">
+          <strong>Local Triage</strong>
+          <small>SOC workstation for phishing review</small>
+        </span>
+      </a>
+
+      <section class="nav-section">
+        <p class="nav-label">Workflow</p>
+        <nav class="nav">
+          <a href="{{ url_for('index') }}" class="{{ 'active' if request.endpoint == 'index' else '' }}">Scan Inbox</a>
+          <a href="{{ url_for('cases') }}" class="{{ 'active' if request.endpoint in ['cases', 'case_detail'] else '' }}">Case Register</a>
+          <a href="{{ url_for('false_positive_queue') }}" class="{{ 'active' if request.endpoint == 'false_positive_queue' else '' }}">False Positive Queue</a>
+          <a href="{{ url_for('compare') }}" class="{{ 'active' if request.endpoint == 'compare' else '' }}">Case Compare</a>
+        </nav>
+      </section>
+
+      <section class="nav-section">
+        <p class="nav-label">Analysis</p>
+        <nav class="nav">
+          <a href="{{ url_for('dashboard') }}" class="{{ 'active' if request.endpoint == 'dashboard' else '' }}">Dashboard</a>
+          <a href="{{ url_for('suppression_report') }}" class="{{ 'active' if request.endpoint == 'suppression_report' else '' }}">Suppression Audit</a>
+          <a href="{{ url_for('samples') }}" class="{{ 'active' if request.endpoint == 'samples' else '' }}">Sample Pack</a>
+        </nav>
+      </section>
+
+      <section class="nav-section">
+        <p class="nav-label">Controls</p>
+        <nav class="nav">
+          <a href="{{ url_for('policy') }}" class="{{ 'active' if request.endpoint in ['policy', 'delete_policy'] else '' }}">Policy</a>
+          <a href="{{ url_for('heuristics') }}" class="{{ 'active' if request.endpoint == 'heuristics' else '' }}">Heuristic Tuning</a>
+          <a href="{{ url_for('export_cases_csv') }}">Executive CSV</a>
+        </nav>
+      </section>
+
+      <div class="sidebar-card">
+        <p class="sidebar-kicker">Operating mode</p>
+        <h2>Local and metadata-only</h2>
+        <p>Uploads are scanned in memory. The case store keeps a preview, hash, findings, IOCs, tags, timeline events, and analyst decisions.</p>
+      </div>
+    </aside>
+
+    <main class="workspace">
+      <header class="topbar">
+        <div class="topbar-copy">
+          <p class="eyebrow">{% block eyebrow %}Analyst Console{% endblock %}</p>
+          <h1>{% block page_title %}Local Phishing Triage{% endblock %}</h1>
+        </div>
+        <div class="topbar-actions">
+          {% block topbar_actions %}{% endblock %}
+          <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false">
+            <span>Theme</span>
+            <strong id="themeLabel">Light</strong>
+          </button>
+        </div>
+      </header>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <section class="flash-stack">
+            {% for category, message in messages %}
+              <div class="flash {{ category }}">{{ message }}</div>
+            {% endfor %}
+          </section>
+        {% endif %}
+      {% endwith %}
+
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+</body>
+</html>

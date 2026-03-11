@@ -1,0 +1,170 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | Local Phishing Triage{% endblock %}
+{% block eyebrow %}Operations Dashboard{% endblock %}
+{% block page_title %}Track case volume, rule hits, and workflow pressure points.{% endblock %}
+{% block topbar_actions %}
+  <a class="button ghost" href="{{ url_for('suppression_report') }}">Suppression audit</a>
+  <a class="button ghost" href="{{ url_for('heuristics') }}">Heuristic tuning</a>
+  <a class="button ghost" href="{{ url_for('export_cases_csv') }}">Executive CSV</a>
+{% endblock %}
+
+{% block content %}
+<section class="metric-grid">
+  <article class="metric">
+    <span>Total cases</span>
+    <strong>{{ snapshot.total_scans }}</strong>
+  </article>
+  <article class="metric">
+    <span>Likely phishing</span>
+    <strong>{{ snapshot.phishing_scans }}</strong>
+  </article>
+  <article class="metric">
+    <span>Phishing rate</span>
+    <strong>{{ snapshot.phishing_rate }}%</strong>
+  </article>
+  <article class="metric">
+    <span>False positives</span>
+    <strong>{{ snapshot.false_positive_count }}</strong>
+  </article>
+</section>
+
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Case mix</p>
+        <h2>Severity distribution</h2>
+      </div>
+    </div>
+    <div class="stack-list">
+      {% for severity in severity_options %}
+        <div class="distribution-row">
+          <span>{{ severity }}</span>
+          <strong>{{ snapshot.severity_distribution.get(severity, 0) }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Workflow health</p>
+        <h2>Triage distribution</h2>
+      </div>
+    </div>
+    <div class="stack-list">
+      {% for status in triage_statuses %}
+        <div class="distribution-row">
+          <span>{{ status }}</span>
+          <strong>{{ snapshot.triage_distribution.get(status, 0) }}</strong>
+        </div>
+      {% endfor %}
+    </div>
+  </article>
+</section>
+
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Repeated infrastructure</p>
+        <h2>Top domains</h2>
+      </div>
+    </div>
+    {% if snapshot.top_domains %}
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>Domain</th><th>Count</th></tr></thead>
+          <tbody>
+            {% for item in snapshot.top_domains %}
+              <tr><td class="mono">{{ item.value }}</td><td>{{ item.count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No domain history yet.</p></div>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Signal frequency</p>
+        <h2>Top active indicators</h2>
+      </div>
+    </div>
+    {% if snapshot.top_indicators %}
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>Indicator</th><th>Count</th></tr></thead>
+          <tbody>
+            {% for item in snapshot.top_indicators %}
+              <tr><td>{{ item.title }}</td><td>{{ item.count }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No findings logged yet.</p></div>
+    {% endif %}
+  </article>
+</section>
+
+<section class="section-grid">
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Rule hit analytics</p>
+        <h2>Policy effectiveness</h2>
+      </div>
+    </div>
+    {% if snapshot.rule_hits %}
+      <div class="table-shell">
+        <table class="data-table">
+          <thead><tr><th>Rule</th><th>Kind</th><th>Match</th><th>Hits</th><th>Cases</th></tr></thead>
+          <tbody>
+            {% for row in snapshot.rule_hits %}
+              <tr>
+                <td class="mono">{{ row.value }}</td>
+                <td>{{ row.kind }}</td>
+                <td>{{ row.match_type }}</td>
+                <td>{{ row.hit_count }}</td>
+                <td>{{ row.case_count }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <div class="empty-state"><p>No policy hit analytics available yet.</p></div>
+    {% endif %}
+  </article>
+
+  <article class="panel">
+    <div class="section-header">
+      <div>
+        <p class="eyebrow">Recent decisions</p>
+        <h2>Latest cases</h2>
+      </div>
+    </div>
+    {% if recent_cases %}
+      <div class="stack-list">
+        {% for case in recent_cases %}
+          <a class="work-card" href="{{ url_for('case_detail', scan_id=case.id) }}">
+            <div class="work-card-top">
+              <strong>Case #{{ case.id }}</strong>
+              <span class="badge severity-{{ severity_class(case.severity) }}">{{ case.severity }}</span>
+            </div>
+            <p>{{ case.executive_summary }}</p>
+          </a>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="empty-state"><p>Run scans to populate the dashboard.</p></div>
+    {% endif %}
+  </article>
+</section>
+{% endblock %}
